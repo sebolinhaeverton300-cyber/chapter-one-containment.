@@ -52,7 +52,7 @@ function L(c,i,d,x,y,z,p=sc){const v={color:new T.Color(c),intensity:i,distance:
 for(let i=0;i<NP;i++){const l=new T.PointLight(0xffffff,0,1);sc.add(l);POOL.push({l,v:null,k:0})}
 let _first=1,CL=null,ci=0;const _c=new T.Vector3();
 function updCull(){if(!CL){sc.updateMatrixWorld(true);CL=[];sc.traverse(o=>{if(o.isMesh&&o.geometry){o.geometry.boundingSphere||o.geometry.computeBoundingSphere();CL.push(o)}})}
- const n=CL.length,step=Math.ceil(n/6);for(let k=0;k<step;k++){const m=CL[ci=(ci+1)%n],bs=m.geometry.boundingSphere;if(!bs)continue;
+ const n=CL.length,step=Math.ceil(n/10);for(let k=0;k<step;k++){const m=CL[ci=(ci+1)%n],bs=m.geometry.boundingSphere;if(!bs)continue;
   _c.copy(bs.center).applyMatrix4(m.matrixWorld);const d=_c.distanceTo(cam.position),rad=bs.radius*m.matrixWorld.getMaxScaleOnAxis(),cull=d>rad+.5&&rad/d<.004;
   if(cull){if(m.visible&&!m.userData.cul){m.visible=false;m.userData.cul=1}}else if(m.userData.cul){m.visible=true;m.userData.cul=0}}}
 let _lightRefresh=0,_lightWant=[];
@@ -1094,8 +1094,8 @@ const ZN=[[-21.95,-12.55,12.15,21.85],[-12.6,-1.9,15.6,17.8]],ZNN=['Encruzilhada
 // ===== CONTROLES =====
 const NAMES=['Hall de Entrada','Biblioteca Arcana','Laboratório de Alquimia','Sala de Experimentos','Câmara dos Espécimes','Laboratório do Doutor','Sala de Eletricidade','Prisão do Experimento','Corredor das Celas','Sala de Observação','Gabinete do Doutor','Quarto de Elisabeth','Quarto de Victor','Sala Secreta de Planejamento'];
 const P={x:0,z:3,yaw:0,pitch:0},K={},mv={x:0,z:0};let cur=-1;
-/* API para restauração de progresso concluído: libera a trava da cela e zera controles residuais. */
-window.restaurarMovimentoLivre=()=>{locked=false;grade.lock=0;free=true;mv.x=0;mv.z=0;Object.keys(K).forEach(k=>K[k]=0);};
+/* API de controles para o sistema de capítulo, que roda em outro escopo. */
+window.limparControlesJogador=()=>{mv.x=0;mv.z=0;Object.keys(K).forEach(k=>K[k]=0);};
 const nav=document.getElementById('nav'),rn=document.getElementById('rn'),bts=[];
 NAMES.forEach((n,i)=>{const b=document.createElement('button');b.textContent=i+1;b.setAttribute('aria-label',n);b.onclick=()=>{const q=R[i],l=i==5&&!temCartao?11.8:(i?4.5:3)*KK;P.x=q.x+l*Math.sin(q.th);P.z=q.z+l*Math.cos(q.th);P.yaw=q.th;P.pitch=0;if(i==7){P.x=q.x-3.1;P.z=q.z;P.pitch=-.08}if(i>7){[P.x,P.z,P.yaw]=[[11.9,29.2,Math.PI],[11.9,49.2,Math.PI],[21.6,54,-Math.PI/2],[17.2,0,-Math.PI/2],[-26.2,0,Math.PI/2],[25.3,65,Math.PI]][i-8];P.pitch=0}};bts.push(b)});
 onkeydown=e=>K[e.code]=1;onkeyup=e=>K[e.code]=0;
@@ -1124,7 +1124,7 @@ fpsHud.id='fps-counter';
 fpsHud.textContent='FPS: --';
 fpsHud.style.cssText='position:fixed;right:10px;top:10px;z-index:30;padding:5px 8px;border:1px solid #c9a66b88;border-radius:4px;background:#08070acc;color:#e8c870;font:10px/1.2 monospace;letter-spacing:.4px;pointer-events:none;text-shadow:0 1px 3px #000';
 document.body.appendChild(fpsHud);
-let fpsFrames=0,fpsLast=performance.now();
+r.info.autoReset=false;let fpsFrames=0,fpsLast=performance.now();
 (function loop(){requestAnimationFrame(loop);const dt=Math.min(ck.getDelta(),.05),t=ck.elapsedTime;
  const f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)-mv.z,s=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+mv.x,sp=3.2*(window.SPD||1)*dt;
  const dx=(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp,dz=(-Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp;
@@ -1136,7 +1136,7 @@ let fpsFrames=0,fpsLast=performance.now();
  anim.forEach(a=>a(t));
  cam.position.set(P.x,1.65+Math.sin(t*8)*(f||s?.025:0),P.z);cam.rotation.set(P.pitch,P.yaw,0);
  let i=0,bd=1e9;R.forEach((q,k)=>{const d=Math.hypot(P.x-q.x,P.z-q.z);if(d<bd){bd=d;i=k}});const zi=ZN.findIndex(([a,b,c,d])=>P.x>a&&P.x<b&&P.z>c&&P.z<d),key=zi>=0?100+zi:i;if(key!==cur){cur=key;rn.textContent=zi>=0?ZNN[zi]:NAMES[i];bts.forEach((b,k)=>b.classList.toggle('on',zi<0&&k===i))}
- updCull();updL(dt);r.render(sc,cam);fpsFrames++;const fpsNow=performance.now();if(fpsNow-fpsLast>=250){const rr=r.info.render,mm=r.info.memory;fpsHud.textContent='FPS: '+Math.round(fpsFrames*1000/(fpsNow-fpsLast))+' | Draws: '+rr.calls+' | Tri: '+Math.round(rr.triangles/1000)+'k | Geo: '+mm.geometries;fpsFrames=0;fpsLast=fpsNow;}
+ updCull();updL(dt);r.render(sc,cam);fpsFrames++;const fpsNow=performance.now();if(fpsNow-fpsLast>=250){const rr=r.info.render,mm=r.info.memory;fpsHud.textContent='FPS: '+Math.round(fpsFrames*1000/(fpsNow-fpsLast))+' | Draws: '+Math.round(rr.calls/Math.max(1,fpsFrames))+' | Tri: '+Math.round(rr.triangles/Math.max(1,fpsFrames)/1000)+'k | Geo: '+mm.geometries;r.info.reset();fpsFrames=0;fpsLast=fpsNow;}
  })();
 
 /* ===================== VIGIA DO CASTELO — sistema independente =====================
@@ -3295,6 +3295,8 @@ const bg=p=>{p.catch(()=>{});return p};
 
 /* ---------- câmera cinematográfica ---------- */
 let crh=0;const V={x:16.2,z:22.95,yaw:PI/2,pitch:1.25,dy:-.72,roll:0,fov:0,follow:0};let CIN=true,busy=false,locked=true,started=false,free=false,fim=false;
+/* Restauração do save: função no escopo que controla o bloqueio real da cela. */
+window.restaurarMovimentoLivre=()=>{locked=false;grade.lock=0;free=true;if(window.limparControlesJogador)window.limparControlesJogador();};
 const yawTo=(tx,tz,fx=V.x,fz=V.z)=>Math.atan2(fx-tx,fz-tz);
 function camTo(o,d){const s={};for(const k in o)s[k]=V[k];return tw(d,u=>{const e=ez(u);for(const k in o)V[k]=k==='yaw'?s.yaw+wrap(o.yaw-s.yaw)*e:lerp(s[k],o[k],e)})}
 const par=(...p)=>Promise.all(p);
