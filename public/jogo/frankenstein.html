@@ -1122,7 +1122,7 @@ const msg=document.getElementById('msg'),ck=new T.Clock();
 const fpsHud=document.createElement('div');
 fpsHud.id='fps-counter';
 fpsHud.textContent='FPS: --';
-fpsHud.style.cssText='position:fixed;right:10px;top:10px;z-index:30;padding:5px 8px;border:1px solid #c9a66b88;border-radius:4px;background:#08070acc;color:#e8c870;font:12px/1.2 monospace;letter-spacing:.4px;pointer-events:none;text-shadow:0 1px 3px #000';
+fpsHud.style.cssText='position:fixed;right:10px;top:10px;z-index:30;padding:5px 8px;border:1px solid #c9a66b88;border-radius:4px;background:#08070acc;color:#e8c870;font:10px/1.2 monospace;letter-spacing:.4px;pointer-events:none;text-shadow:0 1px 3px #000';
 document.body.appendChild(fpsHud);
 let fpsFrames=0,fpsLast=performance.now();
 (function loop(){requestAnimationFrame(loop);const dt=Math.min(ck.getDelta(),.05),t=ck.elapsedTime;
@@ -1136,7 +1136,7 @@ let fpsFrames=0,fpsLast=performance.now();
  anim.forEach(a=>a(t));
  cam.position.set(P.x,1.65+Math.sin(t*8)*(f||s?.025:0),P.z);cam.rotation.set(P.pitch,P.yaw,0);
  let i=0,bd=1e9;R.forEach((q,k)=>{const d=Math.hypot(P.x-q.x,P.z-q.z);if(d<bd){bd=d;i=k}});const zi=ZN.findIndex(([a,b,c,d])=>P.x>a&&P.x<b&&P.z>c&&P.z<d),key=zi>=0?100+zi:i;if(key!==cur){cur=key;rn.textContent=zi>=0?ZNN[zi]:NAMES[i];bts.forEach((b,k)=>b.classList.toggle('on',zi<0&&k===i))}
- updCull();updL(dt);r.render(sc,cam);fpsFrames++;const fpsNow=performance.now();if(fpsNow-fpsLast>=250){fpsHud.textContent='FPS: '+Math.round(fpsFrames*1000/(fpsNow-fpsLast));fpsFrames=0;fpsLast=fpsNow;}
+ updCull();updL(dt);r.render(sc,cam);fpsFrames++;const fpsNow=performance.now();if(fpsNow-fpsLast>=250){const rr=r.info.render,mm=r.info.memory;fpsHud.textContent='FPS: '+Math.round(fpsFrames*1000/(fpsNow-fpsLast))+' | Draws: '+rr.calls+' | Tri: '+Math.round(rr.triangles/1000)+'k | Geo: '+mm.geometries;fpsFrames=0;fpsLast=fpsNow;}
  })();
 
 /* ===================== VIGIA DO CASTELO — sistema independente =====================
