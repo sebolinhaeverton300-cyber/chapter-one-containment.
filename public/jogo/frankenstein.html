@@ -113,16 +113,20 @@ function gwin(g,x,z,ry){const c=new T.Group();c.position.set(x,1.5,z);c.rotation
  B(.06,3.1,.06,0,1.5,.12,iron,c);B(1.1,.06,.06,0,1.6,.12,iron,c)}
 function pipes(g,xs){xs.forEach(x=>{Cy(.08,.08,11,x,4.6,0,iron,g,8).rotation.x=Math.PI/2;for(const z of[-3,0,3])Cy(.12,.12,.15,x,4.6,z,PM(0x44ff88),g,8).rotation.x=Math.PI/2})}
 function base(i,wm,fm,lc){wm=stone;
- const g=new T.Group();const Q=R[i];g.position.set(Q.x,0,Q.z);g.rotation.y=Q.th;g.scale.setScalar(KK);sc.add(g);
- B(12,.2,12,0,-.1,0,fm,g);B(12,.2,12,0,5.1,0,wm,g);for(const s of[-1,1])if(i)B(.4,5,12,6*s,2.5,0,wm,g);else{for(const z of[-3.6,3.6])B(.4,5,4.8,6*s,2.5,z,wm,g);B(.4,2,2.4,6*s,4,0,wm,g)}
+ const g=new T.Group();const Q=R[i];
+ const _staticBatches=new Map();
+ function SB(w,h,d,x,y,z,m){const key=[w,h,d,m.uuid].join(':');let v=_staticBatches.get(key);if(!v){v={geo:gc('b'+[w,h,d],()=>new T.BoxGeometry(w,h,d)),mat:m,items:[]};_staticBatches.set(key,v)}const mt=new T.Matrix4();mt.makeTranslation(x,y,z);v.items.push(mt)}
+ function flushStaticBatches(){for(const v of _staticBatches.values()){if(v.items.length===1){const o=new T.Mesh(v.geo,v.mat);o.applyMatrix4(v.items[0]);g.add(o);continue}const im=new T.InstancedMesh(v.geo,v.mat,v.items.length);for(let n=0;n<v.items.length;n++)im.setMatrixAt(n,v.items[n]);im.instanceMatrix.needsUpdate=true;g.add(im)}}
+g.position.set(Q.x,0,Q.z);g.rotation.y=Q.th;g.scale.setScalar(KK);sc.add(g);
+ SB(12,.2,12,0,-.1,0,fm);SB(12,.2,12,0,5.1,0,wm);for(const s of[-1,1])if(i)SB(.4,5,12,6*s,2.5,0,wm);else{for(const z of[-3.6,3.6])SB(.4,5,4.8,6*s,2.5,z,wm);SB(.4,2,2.4,6*s,4,0,wm)}
  for(const s of[-1,1]){
-  if(s<0?i<5:true){B(4.8,5,.4,3.6,2.5,6*s,wm,g);B(4.8,5,.4,-3.6,2.5,6*s,wm,g);B(2.4,2,.4,0,4,6*s,wm,g)}
-  else B(12,5,.4,0,2.5,6*s,wm,g)}
+  if(s<0?i<5:true){SB(4.8,5,.4,3.6,2.5,6*s,wm);SB(4.8,5,.4,-3.6,2.5,6*s,wm);SB(2.4,2,.4,0,4,6*s,wm)}
+  else SB(12,5,.4,0,2.5,6*s,wm)}
  if(i<5){
   mkDoor(g,0,-6,0);
  }
- for(let z=-5;z<=5;z+=2.5)B(12,.3,.3,0,4.85,z,wood,g);
- for(const s of[-1,1]){if(i)B(.15,.3,12,s*5.7,.15,0,iron,g);else for(const z of[-3.6,3.6])B(.15,.3,4.8,s*5.7,.15,z,iron,g);for(const z of i?[-4,0,4]:[-4,4])B(.35,5,.5,s*5.6,2.5,z,wm,g);for(const z of[-3.2,3.2]){Cy(.015,.015,1.2,s*4,4.4,z,iron,g,4);Sp(.07,s*4,3.75,z,iron,g)}}
+ for(let z=-5;z<=5;z+=2.5)SB(12,.3,.3,0,4.85,z,wood);
+ for(const s of[-1,1]){if(i)SB(.15,.3,12,s*5.7,.15,0,iron);else for(const z of[-3.6,3.6])SB(.15,.3,4.8,s*5.7,.15,z,iron);for(const z of i?[-4,0,4]:[-4,4])SB(.35,5,.5,s*5.6,2.5,z,wm);for(const z of[-3.2,3.2]){Cy(.015,.015,1.2,s*4,4.4,z,iron,g,4);Sp(.07,s*4,3.75,z,iron,g)}}
  for(let k=0;k<9;k++)B(.25,.05,.3,(Math.random()-.5)*10,.03,(Math.random()-.5)*10,bone,g).rotation.y=Math.random()*3;
  {const a=new Float32Array(150);for(let k=0;k<150;k+=3){a[k]=(Math.random()-.5)*11;a[k+1]=Math.random()*4.5;a[k+2]=(Math.random()-.5)*11}const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(a,3));const pt=new T.Points(pg,new T.PointsMaterial({color:0xffe0a0,size:.05}));g.add(pt);anim.push(t=>pt.rotation.y=t*.03)}
 
@@ -133,6 +137,7 @@ function base(i,wm,fm,lc){wm=stone;
  for(const s of[-1,1])for(const z of[-3,3])gwin(g,s*5.73,z,-s*Math.PI/2);
  for(const z of[-4,0,4]){const ar=new T.Mesh(new T.TorusGeometry(5.8,.16,6,24,Math.PI),stone);ar.position.set(0,3.4,z);ar.scale.y=.27;g.add(ar)}
  cab(g,-3,0,5.45,Math.PI);cab(g,3,0,5.45,Math.PI);
+ flushStaticBatches();
  const l=L(lc,1.6,28,0,4,0,g);anim.push(t=>l.intensity=1.2+Math.sin(t*9+i)*.1+Math.random()*.1);
  return g}
 
