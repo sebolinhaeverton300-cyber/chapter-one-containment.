@@ -1094,6 +1094,8 @@ const ZN=[[-21.95,-12.55,12.15,21.85],[-12.6,-1.9,15.6,17.8]],ZNN=['Encruzilhada
 // ===== CONTROLES =====
 const NAMES=['Hall de Entrada','Biblioteca Arcana','Laboratório de Alquimia','Sala de Experimentos','Câmara dos Espécimes','Laboratório do Doutor','Sala de Eletricidade','Prisão do Experimento','Corredor das Celas','Sala de Observação','Gabinete do Doutor','Quarto de Elisabeth','Quarto de Victor','Sala Secreta de Planejamento'];
 const P={x:0,z:3,yaw:0,pitch:0},K={},mv={x:0,z:0};let cur=-1;
+/* API para restauração de progresso concluído: libera a trava da cela e zera controles residuais. */
+window.restaurarMovimentoLivre=()=>{locked=false;grade.lock=0;free=true;mv.x=0;mv.z=0;Object.keys(K).forEach(k=>K[k]=0);};
 const nav=document.getElementById('nav'),rn=document.getElementById('rn'),bts=[];
 NAMES.forEach((n,i)=>{const b=document.createElement('button');b.textContent=i+1;b.setAttribute('aria-label',n);b.onclick=()=>{const q=R[i],l=i==5&&!temCartao?11.8:(i?4.5:3)*KK;P.x=q.x+l*Math.sin(q.th);P.z=q.z+l*Math.cos(q.th);P.yaw=q.th;P.pitch=0;if(i==7){P.x=q.x-3.1;P.z=q.z;P.pitch=-.08}if(i>7){[P.x,P.z,P.yaw]=[[11.9,29.2,Math.PI],[11.9,49.2,Math.PI],[21.6,54,-Math.PI/2],[17.2,0,-Math.PI/2],[-26.2,0,Math.PI/2],[25.3,65,Math.PI]][i-8];P.pitch=0}};bts.push(b)});
 onkeydown=e=>K[e.code]=1;onkeyup=e=>K[e.code]=0;
@@ -5622,7 +5624,7 @@ const inv = () => { const e = document.getElementById('acc-i'); if (e) e.innerHT
 function restaurar(s) {
   S.restaurado = true; S.fim = !!s.fim;
   (s.chaves || []).forEach(k => U.add(k)); if (U.has('card') && window.darCartao) window.darCartao(); inv();
-  if (s.fim) { try { window.capitulo.evento('cela_aberta'); window.capitulo.evento('fim_cap'); } catch (e) {} /* Ponto livre no corredor, afastado da porta da cela e de colisores. */ P.x = 11.9; P.z = 35.5; P.yaw = PI; if (typeof mv !== 'undefined') mv.x = mv.z = 0; if (typeof K !== 'undefined') Object.keys(K).forEach(k => K[k] = 0); try { document.exitPointerLock && document.exitPointerLock(); } catch (e) {} }
+  if (s.fim) { try { window.capitulo.evento('cela_aberta'); window.capitulo.evento('fim_cap'); } catch (e) {} /* Ponto livre no corredor, afastado da porta da cela e de colisores. */ P.x = 11.9; P.z = 29.2; P.yaw = PI; try { window.restaurarMovimentoLivre && window.restaurarMovimentoLivre(); } catch (e) {} try { document.exitPointerLock && document.exitPointerLock(); } catch (e) {} }
   if (s.doutor) { const a = AGd(); if (a) { a.x = CELA_POS.x; a.z = CELA_POS.z; } S.doutor = true; conter(a); if (dS) dS.open = 0; preso = { x: CELA_POS.x, z: CELA_POS.z, yaw: 0, fase: 'pensa', t: 0, dur: 3, alvo: null, ph: 0, k: 0, falaT: 6, somT: 0 }; }
   else if (s.fim && dS) dS.open = 1;
   if (s.isaac) { const a = AGi(); if (a) { a.x = PL.x; a.z = PL.z; } conterIsaac(false); }
