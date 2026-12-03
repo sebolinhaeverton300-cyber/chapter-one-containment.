@@ -55,10 +55,12 @@ function updCull(){if(!CL){sc.updateMatrixWorld(true);CL=[];sc.traverse(o=>{if(o
  const n=CL.length,step=Math.ceil(n/6);for(let k=0;k<step;k++){const m=CL[ci=(ci+1)%n],bs=m.geometry.boundingSphere;if(!bs)continue;
   _c.copy(bs.center).applyMatrix4(m.matrixWorld);const d=_c.distanceTo(cam.position),rad=bs.radius*m.matrixWorld.getMaxScaleOnAxis(),cull=d>rad+.5&&rad/d<.004;
   if(cull){if(m.visible&&!m.userData.cul){m.visible=false;m.userData.cul=1}}else if(m.userData.cul){m.visible=true;m.userData.cul=0}}}
+let _lightRefresh=0,_lightWant=[];
 function updL(dt){if(_first){sc.updateMatrixWorld(true)}
- const c=[];for(const v of VL){if(v.parent===sc)v.w.copy(v.position);else v.w.copy(v.position).applyMatrix4(v.parent.matrixWorld);
-  if(v.intensity>.01){v.sc=v.w.distanceTo(cam.position)-v.distance;c.push(v)}}
- c.sort((a,b)=>a.sc-b.sc);const want=c.slice(0,NP);
+ for(const v of VL){if(v.parent===sc)v.w.copy(v.position);else v.w.copy(v.position).applyMatrix4(v.parent.matrixWorld)}
+ /* Atualiza a classificação das luzes a cada 6 quadros; posições e intensidades continuam suaves em todos os quadros. */
+ if(_lightRefresh--<=0){const c=[];for(const v of VL){if(v.intensity>.01){v.sc=v.w.distanceTo(cam.position)-v.distance;c.push(v)}}c.sort((a,b)=>a.sc-b.sc);_lightWant=c.slice(0,NP);_lightRefresh=5}
+ const want=_lightWant;
  for(const s of POOL){if(s.v){if(want.includes(s.v))s.k=Math.min(1,s.k+dt*5);else{s.k-=dt*8;if(s.k<=0){s.k=0;s.v=null}}}}
  for(const s of POOL){if(!s.v){const n=want.find(v=>!POOL.some(q=>q.v===v));if(n){s.v=n;s.k=_first?1:0}}}
  for(const s of POOL){const l=s.l,v=s.v;if(!v){l.intensity=0;continue}l.color.copy(v.color);l.distance=v.distance;l.position.copy(v.w);l.intensity=v.intensity*s.k}
@@ -1111,7 +1113,8 @@ const te=e=>{for(const t of e.changedTouches){if(tL&&t.identifier===tL.id){tL=nu
 addEventListener('touchend',te);addEventListener('touchcancel',te);
 function ok(x,z){if(blk(x,z))return false;if(LK&&!temCartao&&Math.hypot(x-LK.x,z-LK.z)<1.5)return false;if(!QD.open&&x>15.4&&x<16.35&&Math.abs(z)<1.3)return false;if(!QV.open&&x<-24.4&&x>-25.35&&Math.abs(z)<1.3)return false;const w=(q,h)=>{const dx=x-q.x,dz=z-q.z,c=Math.cos(q.th),n=Math.sin(q.th);return Math.abs(dx*c-dz*n)<h&&Math.abs(dx*n+dz*c)<h};if(Math.abs(x)<1.35&&z>7.5&&z<21.15)return true;if(x>-1.35&&x<11.1&&z>18.45&&z<21.15)return true;if([[11.05,12.75,22.8,28.8],[10.25,13.55,28.6,44],[11.05,12.75,43.5,49],[7.75,16.05,48.65,56.95],[15.5,21.5,53.15,54.85],[21.15,29.45,49.85,58.15],[7.5,16.6,-1.15,1.15],[16.35,26.65,-4.65,4.65],[-25.6,-7.5,-1.15,1.15],[-35.65,-25.35,-4.65,4.65]].some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d))return true;if(NOVO.some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d))return true;return R.some(q=>w(q,q.h))||SR.some(q=>w(q,3.9))||CUR.some(u=>u.p.some(p=>Math.hypot(p.x-x,p.z-z)<1.9))}
 addEventListener('resize',()=>{r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
-let fa=1/60,fc=0;const pr0=Math.min(devicePixelRatio,2);let pr=pr0;
+/* Resolução interna fixa: não reduzir o pixel ratio dinamicamente, pois isso embaça a imagem em telas de alta densidade. */
+const pr0=Math.min(devicePixelRatio,2);
 const msg=document.getElementById('msg'),ck=new T.Clock();
 (function loop(){requestAnimationFrame(loop);const dt=Math.min(ck.getDelta(),.05),t=ck.elapsedTime;
  const f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)-mv.z,s=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+mv.x,sp=3.2*(window.SPD||1)*dt;
@@ -1125,7 +1128,7 @@ const msg=document.getElementById('msg'),ck=new T.Clock();
  cam.position.set(P.x,1.65+Math.sin(t*8)*(f||s?.025:0),P.z);cam.rotation.set(P.pitch,P.yaw,0);
  let i=0,bd=1e9;R.forEach((q,k)=>{const d=Math.hypot(P.x-q.x,P.z-q.z);if(d<bd){bd=d;i=k}});const zi=ZN.findIndex(([a,b,c,d])=>P.x>a&&P.x<b&&P.z>c&&P.z<d),key=zi>=0?100+zi:i;if(key!==cur){cur=key;rn.textContent=zi>=0?ZNN[zi]:NAMES[i];bts.forEach((b,k)=>b.classList.toggle('on',zi<0&&k===i))}
  updCull();updL(dt);r.render(sc,cam);
- fa=fa*.95+dt*.05;if(++fc%60==0&&!document.hidden){const fps=1/fa;if(fps<40&&pr>1.5){pr=Math.max(1.5,pr-.25);r.setPixelRatio(pr)}else if(fps>57&&pr<pr0){pr=Math.min(pr0,pr+.25);r.setPixelRatio(pr)}}})();
+ })();
 
 /* ===================== VIGIA DO CASTELO — sistema independente =====================
    Só LÊ o estado do jogo (ok, P, DR, cabs, QD, QV, CUR). Não altera cenários, portas,
