@@ -53,7 +53,7 @@ for(let i=0;i<NP;i++){const l=new T.PointLight(0xffffff,0,1);sc.add(l);POOL.push
 let _first=1,CL=null,ci=0;const _c=new T.Vector3();
 function updCull(){if(!CL){sc.updateMatrixWorld(true);CL=[];sc.traverse(o=>{if(o.isMesh&&o.geometry){o.geometry.boundingSphere||o.geometry.computeBoundingSphere();CL.push(o)}})}
  const n=CL.length,step=Math.ceil(n/10);for(let k=0;k<step;k++){const m=CL[ci=(ci+1)%n],bs=m.geometry.boundingSphere;if(!bs)continue;
-  _c.copy(bs.center).applyMatrix4(m.matrixWorld);const d=_c.distanceTo(cam.position),rad=bs.radius*m.matrixWorld.getMaxScaleOnAxis(),cull=d>rad+.5&&rad/d<.004;
+  _c.copy(bs.center).applyMatrix4(m.matrixWorld);const d=_c.distanceTo(cam.position),rad=bs.radius*m.matrixWorld.getMaxScaleOnAxis(),cull=d>rad+.5&&rad/d<.006;
   if(cull){if(m.visible&&!m.userData.cul){m.visible=false;m.userData.cul=1}}else if(m.userData.cul){m.visible=true;m.userData.cul=0}}}
 let _lightRefresh=0,_lightWant=[];
 function updL(dt){if(_first){sc.updateMatrixWorld(true)}
