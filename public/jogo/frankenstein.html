@@ -112,8 +112,9 @@ function gwin(g,x,z,ry){const c=new T.Group();c.position.set(x,1.5,z);c.rotation
  B(1.1,2.2,.1,0,1.2,.06,WIN,c);Cy(.55,.55,.1,0,2.4,.06,WIN,c,16).rotation.x=Math.PI/2;
  B(.06,3.1,.06,0,1.5,.12,iron,c);B(1.1,.06,.06,0,1.6,.12,iron,c)}
 function pipes(g,xs){xs.forEach(x=>{Cy(.08,.08,11,x,4.6,0,iron,g,8).rotation.x=Math.PI/2;for(const z of[-3,0,3])Cy(.12,.12,.15,x,4.6,z,PM(0x44ff88),g,8).rotation.x=Math.PI/2})}
+const ROOM_SECTORS=[];
 function base(i,wm,fm,lc){wm=stone;
- const g=new T.Group();const Q=R[i];
+ const _animStart=anim.length;const g=new T.Group();const Q=R[i];
  const _staticBatches=new Map();
  function SB(w,h,d,x,y,z,m){const key=[w,h,d,m.uuid].join(':');let v=_staticBatches.get(key);if(!v){v={geo:gc('b'+[w,h,d],()=>new T.BoxGeometry(w,h,d)),mat:m,items:[]};_staticBatches.set(key,v)}const mt=new T.Matrix4();mt.makeTranslation(x,y,z);v.items.push(mt)}
  function flushStaticBatches(){for(const v of _staticBatches.values()){if(v.items.length===1){const o=new T.Mesh(v.geo,v.mat);o.applyMatrix4(v.items[0]);g.add(o);continue}const im=new T.InstancedMesh(v.geo,v.mat,v.items.length);for(let n=0;n<v.items.length;n++)im.setMatrixAt(n,v.items[n]);im.instanceMatrix.needsUpdate=true;g.add(im)}}
@@ -139,6 +140,9 @@ g.position.set(Q.x,0,Q.z);g.rotation.y=Q.th;g.scale.setScalar(KK);sc.add(g);
  cab(g,-3,0,5.45,Math.PI);cab(g,3,0,5.45,Math.PI);
  flushStaticBatches();
  const l=L(lc,1.6,28,0,4,0,g);anim.push(t=>l.intensity=1.2+Math.sin(t*9+i)*.1+Math.random()*.1);
+ /* Setor visual: mantém a sala atual e as salas próximas; pausa animações locais quando o setor está distante. */
+ ROOM_SECTORS.push({g,x:Q.x,z:Q.z,i});
+ for(let ai=_animStart;ai<anim.length;ai++){const fn=anim[ai];anim[ai]=(...args)=>{if(g.visible)fn(...args)}}
  return g}
 
 // ===== 1. HALL DE ENTRADA =====
@@ -1140,7 +1144,7 @@ r.info.autoReset=false;let fpsFrames=0,fpsLast=performance.now();
  if(notaPos&&Math.hypot(P.x-notaPos[0],P.z-notaPos[1])>1.2)fechar();
  anim.forEach(a=>a(t));
  cam.position.set(P.x,1.65+Math.sin(t*8)*(f||s?.025:0),P.z);cam.rotation.set(P.pitch,P.yaw,0);
- let i=0,bd=1e9;R.forEach((q,k)=>{const d=Math.hypot(P.x-q.x,P.z-q.z);if(d<bd){bd=d;i=k}});const zi=ZN.findIndex(([a,b,c,d])=>P.x>a&&P.x<b&&P.z>c&&P.z<d),key=zi>=0?100+zi:i;if(key!==cur){cur=key;rn.textContent=zi>=0?ZNN[zi]:NAMES[i];bts.forEach((b,k)=>b.classList.toggle('on',zi<0&&k===i))}
+ let i=0,bd=1e9;R.forEach((q,k)=>{const d=Math.hypot(P.x-q.x,P.z-q.z);if(d<bd){bd=d;i=k}});updateRoomSectors(i);const zi=ZN.findIndex(([a,b,c,d])=>P.x>a&&P.x<b&&P.z>c&&P.z<d),key=zi>=0?100+zi:i;if(key!==cur){cur=key;rn.textContent=zi>=0?ZNN[zi]:NAMES[i];bts.forEach((b,k)=>b.classList.toggle('on',zi<0&&k===i))}
  updCull();updL(dt);const jsMs=performance.now()-frameStart,renderStart=performance.now();r.render(sc,cam);const renderMs=performance.now()-renderStart;fpsFrames++;const fpsNow=performance.now();if(fpsNow-fpsLast>=250){const rr=r.info.render,mm=r.info.memory;fpsHud.textContent='FPS: '+Math.round(fpsFrames*1000/(fpsNow-fpsLast))+' | Draws: '+Math.round(rr.calls/Math.max(1,fpsFrames))+' | Tri: '+Math.round(rr.triangles/Math.max(1,fpsFrames)/1000)+'k | Geo: '+mm.geometries+' | JS: '+jsMs.toFixed(1)+'ms | R: '+renderMs.toFixed(1)+'ms | A: '+anim.length+' | L: '+VL.length;r.info.reset();fpsFrames=0;fpsLast=fpsNow;}
  })();
 
@@ -4426,6 +4430,16 @@ const inR=(q,x,z)=>{const dx=x-q.x,dz=z-q.z,c=Math.cos(q.th),n=Math.sin(q.th);re
 const BOX={9:[7.75,16.05,48.65,56.95],10:[21.15,29.45,49.85,58.15],11:[16.35,26.65,-4.65,4.65],12:[-35.65,-25.35,-4.65,4.65]};
 const inB=(b,x,z)=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3];
 function roomOf(x,z){for(let i=0;i<7;i++)if(R[i]&&inR(R[i],x,z))return i;for(const k in BOX)if(inB(BOX[k],x,z))return+k;return-1}
+let _sectorTick=0,_sectorRoom=-99;
+function updateRoomSectors(current){
+ if(--_sectorTick>0&&current===_sectorRoom)return;
+ _sectorTick=8;_sectorRoom=current;
+ for(const s of ROOM_SECTORS){
+  const dx=P.x-s.x,dz=P.z-s.z;
+  const active=s.i===current||dx*dx+dz*dz<38*38;
+  if(s.g.visible!==active)s.g.visible=active;
+ }
+}
 const raw=(x,z)=>{try{return !!window.ok(x,z)}catch(e){return false}};
 const permit=d=>!(d.lock&&!temCartao)&&(!d.tok||U.has(d.tok));
 function wk(x,z){if(blk(x,z)){const d=DR.find(d=>!d.open&&inDoor(d,x,z));if(!d||!permit(d))return false;d.open=1;const r=raw(x,z);d.open=0;return r}return raw(x,z)}
