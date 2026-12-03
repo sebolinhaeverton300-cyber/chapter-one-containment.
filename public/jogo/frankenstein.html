@@ -1116,6 +1116,13 @@ addEventListener('resize',()=>{r.setSize(innerWidth,innerHeight);cam.aspect=inne
 /* Resolução interna fixa: não reduzir o pixel ratio dinamicamente, pois isso embaça a imagem em telas de alta densidade. */
 const pr0=Math.min(devicePixelRatio,2);
 const msg=document.getElementById('msg'),ck=new T.Clock();
+/* Contador de FPS: leitura leve, atualizada quatro vezes por segundo. */
+const fpsHud=document.createElement('div');
+fpsHud.id='fps-counter';
+fpsHud.textContent='FPS: --';
+fpsHud.style.cssText='position:fixed;right:10px;top:10px;z-index:30;padding:5px 8px;border:1px solid #c9a66b88;border-radius:4px;background:#08070acc;color:#e8c870;font:12px/1.2 monospace;letter-spacing:.4px;pointer-events:none;text-shadow:0 1px 3px #000';
+document.body.appendChild(fpsHud);
+let fpsFrames=0,fpsLast=performance.now();
 (function loop(){requestAnimationFrame(loop);const dt=Math.min(ck.getDelta(),.05),t=ck.elapsedTime;
  const f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)-mv.z,s=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+mv.x,sp=3.2*(window.SPD||1)*dt;
  const dx=(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp,dz=(-Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp;
@@ -1127,7 +1134,7 @@ const msg=document.getElementById('msg'),ck=new T.Clock();
  anim.forEach(a=>a(t));
  cam.position.set(P.x,1.65+Math.sin(t*8)*(f||s?.025:0),P.z);cam.rotation.set(P.pitch,P.yaw,0);
  let i=0,bd=1e9;R.forEach((q,k)=>{const d=Math.hypot(P.x-q.x,P.z-q.z);if(d<bd){bd=d;i=k}});const zi=ZN.findIndex(([a,b,c,d])=>P.x>a&&P.x<b&&P.z>c&&P.z<d),key=zi>=0?100+zi:i;if(key!==cur){cur=key;rn.textContent=zi>=0?ZNN[zi]:NAMES[i];bts.forEach((b,k)=>b.classList.toggle('on',zi<0&&k===i))}
- updCull();updL(dt);r.render(sc,cam);
+ updCull();updL(dt);r.render(sc,cam);fpsFrames++;const fpsNow=performance.now();if(fpsNow-fpsLast>=250){fpsHud.textContent='FPS: '+Math.round(fpsFrames*1000/(fpsNow-fpsLast));fpsFrames=0;fpsLast=fpsNow;}
  })();
 
 /* ===================== VIGIA DO CASTELO — sistema independente =====================
@@ -5615,7 +5622,7 @@ const inv = () => { const e = document.getElementById('acc-i'); if (e) e.innerHT
 function restaurar(s) {
   S.restaurado = true; S.fim = !!s.fim;
   (s.chaves || []).forEach(k => U.add(k)); if (U.has('card') && window.darCartao) window.darCartao(); inv();
-  if (s.fim) { try { window.capitulo.evento('cela_aberta'); window.capitulo.evento('fim_cap'); } catch (e) {} P.x = 11.9; P.z = 29; P.yaw = PI; }
+  if (s.fim) { try { window.capitulo.evento('cela_aberta'); window.capitulo.evento('fim_cap'); } catch (e) {} /* Ponto livre no corredor, afastado da porta da cela e de colisores. */ P.x = 11.9; P.z = 35.5; P.yaw = PI; if (typeof mv !== 'undefined') mv.x = mv.z = 0; if (typeof K !== 'undefined') Object.keys(K).forEach(k => K[k] = 0); try { document.exitPointerLock && document.exitPointerLock(); } catch (e) {} }
   if (s.doutor) { const a = AGd(); if (a) { a.x = CELA_POS.x; a.z = CELA_POS.z; } S.doutor = true; conter(a); if (dS) dS.open = 0; preso = { x: CELA_POS.x, z: CELA_POS.z, yaw: 0, fase: 'pensa', t: 0, dur: 3, alvo: null, ph: 0, k: 0, falaT: 6, somT: 0 }; }
   else if (s.fim && dS) dS.open = 1;
   if (s.isaac) { const a = AGi(); if (a) { a.x = PL.x; a.z = PL.z; } conterIsaac(false); }
